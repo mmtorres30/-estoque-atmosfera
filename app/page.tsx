@@ -346,10 +346,10 @@ return <div style={sC}>
 <div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>NOME COMPLETO</label><input style={sI} value={nome} onChange={e=>setNome(e.target.value)} placeholder="Ex: João Silva"/></div>
 <div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>LOGIN (usuário)</label><input style={sI} value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/\s/g,''))} placeholder="Ex: joao.silva"/></div>
 <div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>SENHA</label><input type="password" style={sI} value={senha} onChange={e=>setSenha(e.target.value)} placeholder="Mínimo 6 caracteres"/></div>
-<div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>PERFIL DE ACESSO</label>
+<div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>ESTOQUE ONDE ELE VAI REGISTRAR</label>
 <select style={sI} value={perfil} onChange={e=>setPerfil(e.target.value)}>
 {PERFIS.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}
-</select></div>
+</select><p style={{fontSize:11,color:'#8B6C2E',marginTop:6}}>Todos os usuários veem o saldo de todos os estoques. Este campo define onde ele pode registrar entrada, saída, venda e devolução.</p></div>
 </div>
 <div style={{display:'flex',justifyContent:'flex-end',marginTop:16}}>
 <button style={sBP} onClick={submit}>✓ Cadastrar Usuário</button>
@@ -476,14 +476,14 @@ return <table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{(pode
 }
 const navItems=[
 {id:'dashboard',icon:'⊞',label:'Painel'},
-...(user?.perfil==='admin'||user?.perfil==='central'?[{id:'entrada-central',icon:'↓',label:'Entrada Estoque Central 01'},{id:'saida-central',icon:'↑',label:'Saída Estoque Central 01'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='central02'?[{id:'entrada-central02',icon:'↓',label:'Entrada Estoque Central 02'},{id:'saida-central02',icon:'↑',label:'Saída Estoque Central 02'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='frisa'?[{id:'est-frisa',icon:'▣',label:'Estoque 1° Andar 01'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='frisa02'?[{id:'est-frisa02',icon:'▣',label:'Estoque 1° Andar 02'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='terceiro'?[{id:'est-terceiro',icon:'▣',label:'Estoque 3° Andar'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='barfrisa'?[{id:'bar-barfrisa',icon:'◈',label:'Bar 1° Andar'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='barboate'?[{id:'bar-barboate',icon:'◈',label:'Bar 2° Andar'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='barterceiro'?[{id:'bar-barterceiro',icon:'◈',label:'Bar 3° Andar'}]:[]),
+...(canEdit('central')?[{id:'entrada-central',icon:'↓',label:'Entrada Estoque Central 01'},{id:'saida-central',icon:'↑',label:'Saída Estoque Central 01'}]:[{id:'entrada-central',icon:'▣',label:'Estoque Central 01'}]),
+...(canEdit('central02')?[{id:'entrada-central02',icon:'↓',label:'Entrada Estoque Central 02'},{id:'saida-central02',icon:'↑',label:'Saída Estoque Central 02'}]:[{id:'entrada-central02',icon:'▣',label:'Estoque Central 02'}]),
+{id:'est-frisa',icon:'▣',label:'Estoque 1° Andar 01'},
+{id:'est-frisa02',icon:'▣',label:'Estoque 1° Andar 02'},
+{id:'est-terceiro',icon:'▣',label:'Estoque 3° Andar'},
+{id:'bar-barfrisa',icon:'◈',label:'Bar 1° Andar'},
+{id:'bar-barboate',icon:'◈',label:'Bar 2° Andar'},
+{id:'bar-barterceiro',icon:'◈',label:'Bar 3° Andar'},
 ...(user?.perfil==='admin'||user?.perfil==='central'||user?.perfil==='central02'?[{id:'empresas',icon:'◉',label:'Empresas'},{id:'produtos',icon:'▤',label:'Produtos'}]:[]),
 ...(user?.perfil==='admin'?[{id:'usuarios',icon:'👤',label:'Usuários'}]:[]),
 {id:'historico',icon:'≡',label:'Histórico'},
