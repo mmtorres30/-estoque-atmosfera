@@ -25,277 +25,79 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* ===== MOBILE RESPONSIVO ===== */
+/* ===== CELULAR ===== */
 .sidebar-desktop { display: flex; flex-direction: column; }
 .hamburger-btn { display: none; }
 .menu-overlay { display: none; }
 
+/* texto da tabela do relatório (tema claro) */
+#rel-table td, #rel-table th { color: #2B2420 !important; }
+
 @media (max-width: 768px) {
+  html, body { overflow-x: hidden; }
+
   .hamburger-btn {
     display: flex;
     position: fixed;
-    top: 14px;
-    left: 14px;
+    top: 12px;
+    left: 12px;
     z-index: 1001;
-    background: #111;
-    border: 1px solid #C9A84C55;
-    color: #C9A84C;
+    background: #fff;
+    border: 1px solid #B8863E;
+    color: #B8863E;
     font-size: 22px;
-    width: 42px;
-    height: 42px;
-    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    box-shadow: 0 2px 8px rgba(43,36,32,0.15);
   }
+
+  .hamburger-btn.oculto { display: none; }
 
   .sidebar-desktop {
     position: fixed !important;
     top: 0;
-    left: -240px;
+    left: -260px;
     height: 100vh !important;
     z-index: 1000;
-    transition: left 0.3s ease;
-    width: 220px !important;
-    min-width: 220px !important;
+    transition: left 0.25s ease;
+    width: 240px !important;
+    min-width: 240px !important;
+    box-shadow: 4px 0 24px rgba(43,36,32,0.2);
   }
-
-  .sidebar-desktop.menu-open {
-    left: 0 !important;
-  }
+  .sidebar-desktop.menu-open { left: 0 !important; }
+  .sidebar-desktop button { min-height: 46px; font-size: 14px !important; }
 
   .menu-overlay {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.6);
+    background: rgba(43,36,32,0.5);
     z-index: 999;
-    pointer-events: auto;
   }
 
-  .app-root > div:nth-child(2) {
-    padding-top: 60px;
-    width: 100% !important;
-  }
-}
+  .main-content { padding: 64px 12px 24px !important; }
 
-/* ===== TABELA RELATÓRIO ===== */
-#rel-table td, #rel-table th {
-  color: #e8e0d0 !important;
-}
+  /* formulários e grades em uma coluna */
+  .grid-form { grid-template-columns: 1fr !important; }
 
-/* ===== MOBILE MELHORIAS ===== */
-@media (max-width: 768px) {
-  /* Inputs e selects full width */
+  /* campos grandes o bastante para o dedo e sem zoom no iPhone */
   input, select, textarea {
     width: 100% !important;
     box-sizing: border-box !important;
-    font-size: 16px !important; /* evita zoom no iOS */
+    font-size: 16px !important;
+    min-height: 44px;
   }
+  button { font-size: 13px !important; min-height: 40px; }
 
-  /* Grids viram coluna unica */
-  div[style*="gridTemplateColumns"] {
-    grid-template-columns: 1fr !important;
-  }
+  /* tabelas rolam para o lado */
+  table { display: block !important; overflow-x: auto !important; white-space: nowrap !important; width: 100% !important; }
+  td, th { font-size: 12px !important; padding: 7px 8px !important; }
 
-  /* Tabelas com scroll horizontal */
-  table {
-    display: block !important;
-    overflow-x: auto !important;
-    white-space: nowrap !important;
-    width: 100% !important;
-  }
-
-  /* Cards do dashboard em coluna */
-  div[style*="repeat(3"] {
-    grid-template-columns: 1fr !important;
-  }
-  div[style*="repeat(4"] {
-    grid-template-columns: 1fr 1fr !important;
-  }
-
-  /* Padding do conteudo principal */
-  div[style*="padding:24px"], div[style*="padding: 24px"] {
-    padding: 12px !important;
-  }
-
-  /* Botoes de acao em linha */
-  div[style*="justifyContent:'flex-end'"] {
-    flex-wrap: wrap !important;
-  }
-
-  /* Scanner botao menor */
-  button[title*="Escanear"] {
-    padding: 6px 8px !important;
-  }
-
-  /* Cards de estoque menores */
-  div[style*="borderRadius:12"] {
-    padding: 12px !important;
-  }
-
-  /* Formularios com padding menor */
-  div[style*="padding:'20px 24px'"], div[style*='padding:"20px 24px"'] {
-    padding: 14px !important;
-  }
-
-  /* Texto menor em tabelas */
-  td, th {
-    font-size: 11px !important;
-    padding: 6px 8px !important;
-  }
-
-  /* Botoes menores */
-  button {
-    font-size: 12px !important;
-  }
-
-  /* Campos de filtro do relatorio */
-  div[style*="gap:8"] {
-    flex-wrap: wrap !important;
-  }
-}
-
-/* ===== MOBILE MELHORIAS ===== */
-@media (max-width: 768px) {
-  /* Inputs e selects full width */
-  input, select, textarea {
-    width: 100% !important;
-    box-sizing: border-box !important;
-    font-size: 16px !important; /* evita zoom no iOS */
-  }
-
-  /* Grids viram coluna unica */
-  div[style*="gridTemplateColumns"] {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Tabelas com scroll horizontal */
-  table {
-    display: block !important;
-    overflow-x: auto !important;
-    white-space: nowrap !important;
-    width: 100% !important;
-  }
-
-  /* Cards do dashboard em coluna */
-  div[style*="repeat(3"] {
-    grid-template-columns: 1fr !important;
-  }
-  div[style*="repeat(4"] {
-    grid-template-columns: 1fr 1fr !important;
-  }
-
-  /* Padding do conteudo principal */
-  div[style*="padding:24px"], div[style*="padding: 24px"] {
-    padding: 12px !important;
-  }
-
-  /* Botoes de acao em linha */
-  div[style*="justifyContent:'flex-end'"] {
-    flex-wrap: wrap !important;
-  }
-
-  /* Scanner botao menor */
-  button[title*="Escanear"] {
-    padding: 6px 8px !important;
-  }
-
-  /* Cards de estoque menores */
-  div[style*="borderRadius:12"] {
-    padding: 12px !important;
-  }
-
-  /* Formularios com padding menor */
-  div[style*="padding:'20px 24px'"], div[style*='padding:"20px 24px"'] {
-    padding: 14px !important;
-  }
-
-  /* Texto menor em tabelas */
-  td, th {
-    font-size: 11px !important;
-    padding: 6px 8px !important;
-  }
-
-  /* Botoes menores */
-  button {
-    font-size: 12px !important;
-  }
-
-  /* Campos de filtro do relatorio */
-  div[style*="gap:8"] {
-    flex-wrap: wrap !important;
-  }
-}
-
-/* ===== MOBILE MELHORIAS ===== */
-@media (max-width: 768px) {
-  /* Inputs e selects full width */
-  input, select, textarea {
-    width: 100% !important;
-    box-sizing: border-box !important;
-    font-size: 16px !important; /* evita zoom no iOS */
-  }
-
-  /* Grids viram coluna unica */
-  div[style*="gridTemplateColumns"] {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Tabelas com scroll horizontal */
-  table {
-    display: block !important;
-    overflow-x: auto !important;
-    white-space: nowrap !important;
-    width: 100% !important;
-  }
-
-  /* Cards do dashboard em coluna */
-  div[style*="repeat(3"] {
-    grid-template-columns: 1fr !important;
-  }
-  div[style*="repeat(4"] {
-    grid-template-columns: 1fr 1fr !important;
-  }
-
-  /* Padding do conteudo principal */
-  div[style*="padding:24px"], div[style*="padding: 24px"] {
-    padding: 12px !important;
-  }
-
-  /* Botoes de acao em linha */
-  div[style*="justifyContent:'flex-end'"] {
-    flex-wrap: wrap !important;
-  }
-
-  /* Scanner botao menor */
-  button[title*="Escanear"] {
-    padding: 6px 8px !important;
-  }
-
-  /* Cards de estoque menores */
-  div[style*="borderRadius:12"] {
-    padding: 12px !important;
-  }
-
-  /* Formularios com padding menor */
-  div[style*="padding:'20px 24px'"], div[style*='padding:"20px 24px"'] {
-    padding: 14px !important;
-  }
-
-  /* Texto menor em tabelas */
-  td, th {
-    font-size: 11px !important;
-    padding: 6px 8px !important;
-  }
-
-  /* Botoes menores */
-  button {
-    font-size: 12px !important;
-  }
-
-  /* Campos de filtro do relatorio */
-  div[style*="gap:8"] {
-    flex-wrap: wrap !important;
-  }
+  /* botões de ação quebram linha */
+  div[style*="justify-content: flex-end"] { flex-wrap: wrap !important; }
+  div[style*="justify-content: flex-end"] > button { flex: 1 1 auto; }
 }

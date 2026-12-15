@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import Scanner from './components/Scanner'
 import { lerNotaLocal } from './components/lerNotaTexto'
+import CameraNota from './components/CameraNota'
 const LOC:Record<string,string>={central:'Estoque Central 01',central02:'Estoque Central 02',frisa:'Estoque 1° Andar 01',frisa02:'Estoque 1° Andar 02',terceiro:'Estoque 3° Andar',barfrisa:'Bar 1° Andar',barboate:'Bar 2° Andar',barterceiro:'Bar 3° Andar',empresa:'Fornecedora'}
 const UNIDS=['unidade(s)','caixa(s)','fardo(s)','barril(is)','garrafa(s)','lata(s)']
 const G='#B8863E',G2='#2B2420',G3='#8B6C2E',BG='#FAF7F2',BG2='#FFFFFF',BG3='#FFFFFF',BOR='#E5DFD3'
@@ -45,6 +46,7 @@ const fileRef=useRef<HTMLInputElement>(null)
 const fotoRef=useRef<HTMLInputElement>(null)
 const galeriaRef=useRef<HTMLInputElement>(null)
 const [lendo,setLendo]=useState(false)
+const [camAberta,setCamAberta]=useState(false)
 const [fila,setFila]=useState<any[]>([])
 const [itemDesc,setItemDesc]=useState('')
 const [aviso,setAviso]=useState('')
@@ -74,9 +76,8 @@ img.onerror=()=>erro(new Error('Imagem inválida'))
 img.onload=()=>{const max=1800,k=Math.min(1,max/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d')!.drawImage(img,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',0.85))}
 img.src=url}
 fr.readAsDataURL(f)})
-const lerNota=async(e:React.ChangeEvent<HTMLInputElement>)=>{
-const f=e.target.files?.[0];e.target.value=''
-if(!f)return
+const lerNota=(e:React.ChangeEvent<HTMLInputElement>)=>{const f=e.target.files?.[0];e.target.value='';if(f)processaNota(f)}
+const processaNota=async(f:File)=>{
 setLendo(true);setAviso('')
 try{
 const imagem=await lerArquivo(f)
@@ -110,14 +111,15 @@ setEmpresa('');setNf('');setVUnit('');setVTot('');setCod('');setProd('');setQty(
 }
 return <div style={sC}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>↓ REGISTRAR ENTRADA</p>
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+<div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
 {isCentral&&<>
 <div style={{gridColumn:'1/-1',background:'#FBF6EC',border:'1px dashed #B8863E',borderRadius:10,padding:14}}>
 <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center'}}>
-<button type="button" style={sBP} disabled={lendo} onClick={()=>fotoRef.current?.click()}>{lendo?'⏳ Lendo a nota...':'📷 Tirar foto da nota'}</button>
+<button type="button" style={sBP} disabled={lendo} onClick={()=>setCamAberta(true)}>{lendo?'⏳ Lendo a nota...':'📷 Tirar foto da nota'}</button>
 <button type="button" style={sB} disabled={lendo} onClick={()=>galeriaRef.current?.click()}>🖼 Escolher da galeria</button>
 <span style={{fontSize:11,color:'#8B6C2E'}}>O sistema lê a nota e preenche os campos sozinho. Confira antes de registrar.</span>
 </div>
+{camAberta&&<CameraNota onCapture={f=>{setCamAberta(false);processaNota(f)}} onClose={()=>setCamAberta(false)} onFallback={()=>{setCamAberta(false);setTimeout(()=>fotoRef.current?.click(),50)}}/>}
 <input ref={fotoRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={lerNota}/>
 <input ref={galeriaRef} type="file" accept="image/*,.pdf" style={{display:'none'}} onChange={lerNota}/>
 {itemDesc&&<p style={{fontSize:12,color:G2,marginTop:10}}>📄 Item da nota: <strong>{itemDesc}</strong>{fila.length>0?' — depois deste faltam '+fila.length+' item(ns)':' — último item da nota'}</p>}
@@ -171,7 +173,7 @@ setCod('');setProd('');setQty('');setUnid('unidade(s)');setDest('');setResp('');
 return <div style={sC}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>↑ REGISTRAR SAÍDA</p>
 {erroSaida&&<div style={{background:'#210A0E',border:'1px solid #6B2430',borderRadius:8,padding:'10px 14px',fontSize:13,color:'#FF9B95',marginBottom:14,display:'flex',alignItems:'center',gap:8}}><span style={{fontSize:16}}>⚠️</span>{erroSaida}</div>}
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+<div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
 <div style={{gridColumn:'1/-1'}}>{LBL('CÓDIGO')}
 <div style={{display:'flex',gap:8,alignItems:'center'}}>
 <input style={sI} value={cod} onChange={e=>{setCod(e.target.value);const p=prods.find((x:any)=>x.cod_produto===e.target.value||x.nome===e.target.value);if(p){setProd(p.nome||p.produto||'')}}} placeholder="Digite ou escaneie"/>
@@ -200,7 +202,7 @@ setProd('');setQty('');setUnid('unidade(s)');setDest('');setObs('')
 }
 return <div style={{...sC,border:'1px solid #2a2a20'}}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>↺ DEVOLUÇÃO / CONTAGEM FINAL</p>
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+<div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
 <div>{LBL('PRODUTO')}<select style={sI} value={prod} onChange={e=>setProd(e.target.value)}><option value="">Selecione</option>{prods.map(p=><option key={p.id}>{p.nome}</option>)}</select></div>
 <div>{LBL('QUANTIDADE')}<input style={sI} value={qty} onChange={e=>setQty(e.target.value)} placeholder="Ex: 5"/></div>
 <div>{LBL('UNIDADE')}<select style={sI} value={unid} onChange={e=>setUnid(e.target.value)}>{UNIDS.map(u=><option key={u}>{u}</option>)}</select></div>
@@ -237,7 +239,7 @@ setProd('');setQty('');setUnid('unidade(s)');setVUnit('');setVTot('');setObs('')
 return <div style={{...sC,border:'1px solid #2a2a20'}}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>🛒 REGISTRAR VENDA</p>
 {erroVenda&&<div style={{background:'#210A0E',border:'1px solid #6B2430',borderRadius:8,padding:'10px 14px',fontSize:13,color:'#FF9B95',marginBottom:14,display:'flex',alignItems:'center',gap:8}}><span style={{fontSize:16}}>⚠️</span>{erroVenda}</div>}
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+<div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
 <div>{LBL('PRODUTO')}<select style={sI} value={prod} onChange={e=>setProd(e.target.value)}><option value="">Selecione</option>{prods.map(p=><option key={p.id}>{p.nome}</option>)}</select></div>
 <div>{LBL('QUANTIDADE')}<input style={sI} value={qty} onChange={e=>{setQty(e.target.value);calcTot(e.target.value,vUnit)}} placeholder="Ex: 2"/></div>
 <div>{LBL('UNIDADE')}<select style={sI} value={unid} onChange={e=>setUnid(e.target.value)}>{UNIDS.map(u=><option key={u}>{u}</option>)}</select></div>
@@ -265,7 +267,7 @@ setTimeout(()=>setMsg(''),2000)
 return <div style={sC}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>▤ CADASTRAR NOVO PRODUTO</p>
 {msg&&<div style={{background:msg.includes('Erro')?'#210A0E':'#0A1F14',border:`1px solid ${msg.includes('Erro')?'#6B2430':'#1E4B30'}`,borderRadius:6,padding:'8px 12px',fontSize:12,color:msg.includes('Erro')?'#FF9B95':'#5EEAA0',marginBottom:12}}>{msg}</div>}
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:14}}>
+<div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:14}}>
 <div style={{gridColumn:'1/-1'}}>{LBL('CODIGO DO PRODUTO')}
 <div style={{display:'flex',gap:8,alignItems:'center'}}>
 <input style={sI} value={codProd} onChange={e=>setCodProd(e.target.value)} placeholder="Ex: AGU-500"/>
@@ -293,7 +295,7 @@ setTimeout(()=>setMsg(''),2000)
 return <div style={sC}>
 <p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>CADASTRAR EMPRESA</p>
 {msg&&<div style={{background:msg.includes('Erro')?'#210A0E':'#0A1F14',border:`1px solid ${msg.includes('Erro')?'#6B2430':'#1E4B30'}`,borderRadius:6,padding:'8px 12px',fontSize:12,color:msg.includes('Erro')?'#FF9B95':'#5EEAA0',marginBottom:12}}>{msg}</div>}
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:14}}>
+<div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:14}}>
 <div>{LBL('CÓDIGO')}<input style={sI} value={cod} onChange={e=>setCod(e.target.value)} placeholder="Ex: AGU-500"/></div>
 <div>{LBL('CNPJ/CPF')}<input style={sI} value={doc} onChange={e=>{
 let v=e.target.value.replace(/\D/g,'');
@@ -342,7 +344,7 @@ const submit=async()=>{
 return <div style={sC}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>👤 CADASTRAR NOVO USUÁRIO</p>
 {msg&&<div style={{background:msg.includes('Erro')||msg.includes('Preencha')?'#210A0E':'#0A1F14',border:`1px solid ${msg.includes('Erro')||msg.includes('Preencha')?'#6B2430':'#1E4B30'}`,borderRadius:6,padding:'8px 12px',fontSize:12,color:msg.includes('Erro')||msg.includes('Preencha')?'#FF9B95':'#5EEAA0',marginBottom:12}}>{msg}</div>}
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+<div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
 <div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>NOME COMPLETO</label><input style={sI} value={nome} onChange={e=>setNome(e.target.value)} placeholder="Ex: João Silva"/></div>
 <div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>LOGIN (usuário)</label><input style={sI} value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/\s/g,''))} placeholder="Ex: joao.silva"/></div>
 <div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>SENHA</label><input type="password" style={sI} value={senha} onChange={e=>setSenha(e.target.value)} placeholder="Mínimo 6 caracteres"/></div>
@@ -827,7 +829,7 @@ if(aba==='historico')return <>
     <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>✏️ EDITAR MOVIMENTAÇÃO</p>
     <button style={{...sB,height:28,padding:'0 12px',fontSize:11}} onClick={()=>setEditMov(null)}>✕ Fechar</button>
   </div>
-  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+  <div className='grid-form' style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
     <div><label style={{fontSize:10,color:G,display:'block',marginBottom:4,letterSpacing:1}}>TIPO</label>
     <select style={sI} value={editMov.tipo} onChange={e=>setEditMov({...editMov,tipo:e.target.value})}>
       <option value="entrada">entrada</option><option value="saida">saida</option><option value="devolucao">devolucao</option><option value="venda">venda</option>
@@ -904,8 +906,8 @@ return(
 </div>
 </div>
 <div style={{flex:1,overflow:'auto'}}>
-<button className='hamburger-btn' onClick={()=>setMenuOpen(true)}>☰</button>
-<div style={{padding:'24px',maxWidth:1100,margin:'0 auto'}}>
+<button className={'hamburger-btn'+(menuOpen?' oculto':'')} onClick={()=>setMenuOpen(true)}>☰</button>
+<div className='main-content' style={{padding:'24px',maxWidth:1100,margin:'0 auto'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}><p style={{fontSize:11,color:'#4a3a18',letterSpacing:2,textTransform:'uppercase',margin:0}}>{navItems.find(n=>n.id===aba)?.label||'Painel'}</p><button onClick={()=>{setAba('dashboard');load()}} style={{...sB,height:32,padding:'0 14px',fontSize:11,letterSpacing:1}}>🔄 Atualizar</button></div>
 {renderAba()}
 </div>
