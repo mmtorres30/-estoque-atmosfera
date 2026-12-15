@@ -822,7 +822,7 @@ return <><p style={{fontSize:11,color:'#5a4a20',marginBottom:8}}>{rFil.length} m
 </table></div></>})()}
 </div>
 if(aba==='historico')return <>
-{editMov&&<div style={{...sC,border:`1px solid ${G}`,marginBottom:16}}>
+{(isAdmin()||isOperador())&&editMov&&<div style={{...sC,border:`1px solid ${G}`,marginBottom:16}}>
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
     <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>✏️ EDITAR MOVIMENTAÇÃO</p>
     <button style={{...sB,height:28,padding:'0 12px',fontSize:11}} onClick={()=>setEditMov(null)}>✕ Fechar</button>
@@ -862,7 +862,7 @@ if(aba==='historico')return <>
     <button style={sBP} onClick={salvarEdicao}>✓ Salvar alterações</button>
   </div>
 </div>}
-<div style={sC}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:14}}>HISTÓRICO COMPLETO</p>{movs.length===0?<p style={{color:'#5a4a20',fontSize:13,textAlign:'center',padding:24}}>Nenhuma movimentação</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['Tipo','Data','Produto','Qtd','Origem','Destino','NF','Obs',''].map(TH)}</tr></thead><tbody>{movs.map(m=><tr key={m.id}><TD v={<Bdg t={m.tipo}/>}/><TD v={fdt(m.data)} s={{whiteSpace:'nowrap',fontSize:11}}/><TD v={m.produto}/><TD v={`${m.quantidade} ${m.unidade}`}/><TD v={<LB l={m.origem}/>}/><TD v={<LB l={m.destino}/>}/><TD v={m.nf_numero||'—'}/><TD v={m.observacao||'—'} s={{color:'#6a5a30',fontSize:11}}/><TD v={<div style={{display:'flex',gap:4}}><button onClick={()=>setEditMov(m)} style={{...sB,height:26,padding:'0 8px',fontSize:11}}>✏️</button><button onClick={()=>delMov(m.id)} style={{...sB,height:26,padding:'0 8px',fontSize:11,color:'#DC2626',borderColor:'#F3B4B0'}}>✕</button></div>}/></tr>)}</tbody></table></div>}</div>
+<div style={sC}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:14}}>HISTÓRICO COMPLETO</p>{movs.length===0?<p style={{color:'#5a4a20',fontSize:13,textAlign:'center',padding:24}}>Nenhuma movimentação</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['Tipo','Data','Produto','Qtd','Origem','Destino','NF','Obs',''].map(TH)}</tr></thead><tbody>{movs.map(m=><tr key={m.id}><TD v={<Bdg t={m.tipo}/>}/><TD v={fdt(m.data)} s={{whiteSpace:'nowrap',fontSize:11}}/><TD v={m.produto}/><TD v={`${m.quantidade} ${m.unidade}`}/><TD v={<LB l={m.origem}/>}/><TD v={<LB l={m.destino}/>}/><TD v={m.nf_numero||'—'}/><TD v={m.observacao||'—'} s={{color:'#6a5a30',fontSize:11}}/>{(isAdmin()||isOperador())&&<TD v={<div style={{display:'flex',gap:4}}><button onClick={()=>setEditMov(m)} style={{...sB,height:26,padding:'0 8px',fontSize:11}}>✏️</button><button onClick={()=>delMov(m.id)} style={{...sB,height:26,padding:'0 8px',fontSize:11,color:'#DC2626',borderColor:'#F3B4B0'}}>✕</button></div>}/>}</tr>)}</tbody></table></div>}</div>
 </>}
 if(!user)return(
 <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:`radial-gradient(ellipse at center,#F3E8D3 0%,${BG} 70%)`}}>
