@@ -18,7 +18,7 @@ export default function CameraNota({ onCapture, onClose, onFallback }: {
       if (!navigator.mediaDevices?.getUserMedia) { setErro('Este aparelho não permite abrir a câmera por aqui.'); return }
       try {
         const s = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } },
           audio: false,
         })
         if (!vivo) { s.getTracks().forEach(t => t.stop()); return }

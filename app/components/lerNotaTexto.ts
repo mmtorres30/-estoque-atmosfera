@@ -3,6 +3,7 @@ export type NotaLida = {
   empresa: { nome: string; documento: string }
   nf_numero: string
   data: string
+  _texto?: string
   itens: { codigo: string; descricao: string; quantidade: number; unidade: string; valor_unitario: number; valor_total: number }[]
 }
 
@@ -51,8 +52,37 @@ export async function lerNotaLocal(imagem: string): Promise<NotaLida> {
   const worker = await createWorker('por')
   try {
     const { data } = await worker.recognize(imagem)
-    return interpretarNota(data.text || '')
+    const nota = interpretarNota(data.text || '')
+    nota._texto = data.text || ''
+    return nota
   } finally {
     await worker.terminate()
   }
+}
+
+// ---- Código de barras da nota (chave de acesso de 44 números) ----
+export type ChaveNfe = { chave: string; cnpj: string; numero: string; serie: string; ano: number; mes: string; uf: string }
+
+export function chaveNfe(code: string): ChaveNfe | null {
+  const d = (code || '').replace(/\D/g, '')
+  if (d.length !== 44) return null
+  let soma = 0, peso = 2
+  for (let i = 42; i >= 0; i--) { soma += parseInt(d[i], 10) * peso; peso = peso === 9 ? 2 : peso + 1 }
+  const resto = soma % 11
+  const dv = resto < 2 ? 0 : 11 - resto
+  if (dv !== parseInt(d[43], 10)) return null
+  return { chave: d, uf: d.slice(0, 2), ano: 2000 + parseInt(d.slice(2, 4), 10), mes: d.slice(4, 6), cnpj: d.slice(6, 20), serie: d.slice(22, 25), numero: String(parseInt(d.slice(25, 34), 10)) }
+}
+
+// Procura o código de barras da nota (DANFE) dentro da foto.
+export async function acharChaveNaImagem(imagem: string): Promise<ChaveNfe | null> {
+  try {
+    const { BrowserMultiFormatReader } = await import('@zxing/browser')
+    const { BarcodeFormat, DecodeHintType } = await import('@zxing/library')
+    const hints = new Map<any, any>()
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128])
+    hints.set(DecodeHintType.TRY_HARDER, true)
+    const r = await new BrowserMultiFormatReader(hints).decodeFromImageUrl(imagem)
+    return chaveNfe(r.getText())
+  } catch { return null }
 }

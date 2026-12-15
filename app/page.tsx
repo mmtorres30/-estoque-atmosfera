@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import Scanner from './components/Scanner'
-import { lerNotaLocal } from './components/lerNotaTexto'
+import { lerNotaLocal, chaveNfe, acharChaveNaImagem } from './components/lerNotaTexto'
 import CameraNota from './components/CameraNota'
 const LOC:Record<string,string>={central:'Estoque Central 01',central02:'Estoque Central 02',frisa:'Estoque 1° Andar 01',frisa02:'Estoque 1° Andar 02',terceiro:'Estoque 3° Andar',barfrisa:'Bar 1° Andar',barboate:'Bar 2° Andar',barterceiro:'Bar 3° Andar',empresa:'Fornecedora'}
 const UNIDS=['unidade(s)','caixa(s)','fardo(s)','barril(is)','garrafa(s)','lata(s)']
@@ -73,32 +73,43 @@ const url=String(fr.result)
 if(f.type==='application/pdf'){ok(url);return}
 const img=new Image()
 img.onerror=()=>erro(new Error('Imagem inválida'))
-img.onload=()=>{const max=1800,k=Math.min(1,max/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d')!.drawImage(img,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',0.85))}
+img.onload=()=>{const max=2400,k=Math.min(1,max/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d')!.drawImage(img,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',0.85))}
 img.src=url}
 fr.readAsDataURL(f)})
+const aplicaChave=(k:any)=>{
+const emp=emps.find((x:any)=>String(x.documento||'').replace(/\D/g,'')===k.cnpj)
+if(emp)setEmpresa(emp.id)
+setNf(k.numero)
+setObs(o=>o||'Chave NF-e: '+k.chave)
+return emp}
 const lerNota=(e:React.ChangeEvent<HTMLInputElement>)=>{const f=e.target.files?.[0];e.target.value='';if(f)processaNota(f)}
 const processaNota=async(f:File)=>{
 setLendo(true);setAviso('')
 try{
 const imagem=await lerArquivo(f)
+const chave=f.type==='application/pdf'?null:await acharChaveNaImagem(imagem)
 const r=await fetch('/api/ler-nota',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imagem})})
 let d=await r.json()
-let gratis=false
+let gratis=false,falhaOcr=''
 if(r.status===503){
 if(f.type==='application/pdf'){setAviso('A leitura gratuita só funciona com foto. Tire uma foto da nota.');setLendo(false);return}
-d=await lerNotaLocal(imagem);gratis=true
-}else if(!r.ok){setAviso(d.error||'Erro ao ler a nota');setLendo(false);return}
+try{d=await lerNotaLocal(imagem)}catch{d={empresa:{nome:'',documento:''},nf_numero:'',data:'',itens:[]};falhaOcr='A leitura gratuita dos itens não funcionou (ela precisa de internet na primeira vez). '}
+gratis=true
+}else if(!r.ok){
+if(!chave){setAviso(d.error||'Erro ao ler a nota');setLendo(false);return}
+d={empresa:{nome:'',documento:''},nf_numero:'',data:'',itens:[]}}
+if(chave){d.nf_numero=chave.numero;d.empresa={...(d.empresa||{}),documento:chave.cnpj};setObs(o=>o||'Chave NF-e: '+chave.chave)}
 setNfFile(f.name||'foto-nota.jpg')
 if(d.nf_numero)setNf(String(d.nf_numero))
 if(d.data&&/^\d{4}-\d{2}-\d{2}$/.test(d.data))setDataEnt(d.data)
 const doc=String(d.empresa?.documento||'').replace(/\D/g,'')
 const nomeE=norm(d.empresa?.nome||'')
 const emp=emps.find((x:any)=>doc&&String(x.documento||'').replace(/\D/g,'')===doc)||emps.find((x:any)=>{const n=norm(x.nome);return n&&nomeE&&(n.includes(nomeE)||nomeE.includes(n))})
-let msg=gratis?'Leitura gratuita (aproximada): confira todos os campos. ':''
+let msg=(chave?'Código de barras da nota lido (empresa e número conferem com a nota). ':'')+falhaOcr+(gratis&&!falhaOcr?'Leitura gratuita (aproximada): confira todos os campos. ':'')
 if(emp)setEmpresa(emp.id);else if(d.empresa?.nome)msg+='Empresa "'+d.empresa.nome+'" não está cadastrada. Cadastre em Empresas ou escolha na lista. '
 const itens=(d.itens||[]).filter((i:any)=>i&&i.descricao)
 if(itens.length){const [primeiro,...resto]=itens;setFila(resto);carregaItem(primeiro,msg)}
-else{setFila([]);setAviso(msg+'Não encontrei itens na nota. Preencha o produto manualmente.')}
+else{setFila([]);setAviso(msg+'Não consegui ler os itens da nota. Preencha o produto manualmente.'+(d._texto?' Texto que li: "'+String(d._texto).replace(/\s+/g,' ').slice(0,160)+'..."':''))}
 }catch(err:any){setAviso(err.message||'Erro ao ler a nota')}
 setLendo(false)}
 const calcTot=(q:string,v:string)=>{const qn=parseFloat(q)||0,vn=unMaskMoeda(v);if(qn&&vn)setVTot(maskMoeda(String(Math.round(qn*vn*100))))}
@@ -141,7 +152,7 @@ return <div style={sC}>
 <div style={{gridColumn:'1/-1'}}>{LBL('CÓDIGO')}
 <div style={{display:'flex',gap:8,alignItems:'center'}}>
 <input style={sI} value={cod} onChange={e=>{setCod(e.target.value);const p=prods.find((x:any)=>x.cod_produto===e.target.value||x.nome===e.target.value);if(p){setProd(p.nome||p.produto||'')}}} placeholder="Digite ou escaneie"/>
-<Scanner onScan={(code)=>{setCod(code);const p=prods.find((x:any)=>(x.cod_produto&&x.cod_produto===code)||x.nome===code);if(p){setProd(p.nome)}else{const pNome=prods.find((x:any)=>x.nome&&x.nome.toLowerCase().includes(code.toLowerCase()));if(pNome)setProd(pNome.nome)}}}/>
+<Scanner onScan={(code)=>{const k=chaveNfe(code);if(k){const emp=aplicaChave(k);setAviso('Código de barras da nota lido: NF '+k.numero+(emp?' — '+emp.nome:' — empresa com CNPJ '+k.cnpj+' não está cadastrada')+'. Agora tire a foto da nota para ler os itens, ou escolha o produto.');return}setCod(code);const p=prods.find((x:any)=>(x.cod_produto&&x.cod_produto===code)||x.nome===code);if(p){setProd(p.nome)}else{const pNome=prods.find((x:any)=>x.nome&&x.nome.toLowerCase().includes(code.toLowerCase()));if(pNome)setProd(pNome.nome)}}}/>
 </div></div>
 <div>{LBL('PRODUTO')}<select style={sI} value={prod} onChange={e=>setProd(e.target.value)}><option value="">Selecione</option>{prods.map(p=><option key={p.id}>{p.nome}</option>)}</select></div>
 <div>{LBL('QUANTIDADE')}<input style={sI} value={qty} onChange={e=>{setQty(e.target.value);calcTot(e.target.value,vUnit)}} placeholder="Ex: 24"/></div>
