@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import Scanner from './components/Scanner'
+import { lerNotaLocal } from './components/lerNotaTexto'
 const LOC:Record<string,string>={central:'Estoque Central',frisa:'Estoque 1° Andar',terceiro:'Estoque 3° Andar',barfrisa:'Bar Frisa',barboate:'Bar Boate',barterceiro:'Bar 3° Andar',empresa:'Fornecedora'}
 const UNIDS=['unidade(s)','caixa(s)','fardo(s)','barril(is)','garrafa(s)','lata(s)']
 const G='#B8863E',G2='#2B2420',G3='#8B6C2E',BG='#FAF7F2',BG2='#FFFFFF',BG3='#FFFFFF',BOR='#E5DFD3'
@@ -79,16 +80,20 @@ setLendo(true);setAviso('')
 try{
 const imagem=await lerArquivo(f)
 const r=await fetch('/api/ler-nota',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imagem})})
-const d=await r.json()
-if(!r.ok){setAviso(d.error||'Erro ao ler a nota');setLendo(false);return}
+let d=await r.json()
+let gratis=false
+if(r.status===503){
+if(f.type==='application/pdf'){setAviso('A leitura gratuita só funciona com foto. Tire uma foto da nota.');setLendo(false);return}
+d=await lerNotaLocal(imagem);gratis=true
+}else if(!r.ok){setAviso(d.error||'Erro ao ler a nota');setLendo(false);return}
 setNfFile(f.name||'foto-nota.jpg')
 if(d.nf_numero)setNf(String(d.nf_numero))
 if(d.data&&/^\d{4}-\d{2}-\d{2}$/.test(d.data))setDataEnt(d.data)
 const doc=String(d.empresa?.documento||'').replace(/\D/g,'')
 const nomeE=norm(d.empresa?.nome||'')
 const emp=emps.find((x:any)=>doc&&String(x.documento||'').replace(/\D/g,'')===doc)||emps.find((x:any)=>{const n=norm(x.nome);return n&&nomeE&&(n.includes(nomeE)||nomeE.includes(n))})
-let msg=''
-if(emp)setEmpresa(emp.id);else if(d.empresa?.nome)msg='Empresa "'+d.empresa.nome+'" não está cadastrada. Cadastre em Empresas ou escolha na lista. '
+let msg=gratis?'Leitura gratuita (aproximada): confira todos os campos. ':''
+if(emp)setEmpresa(emp.id);else if(d.empresa?.nome)msg+='Empresa "'+d.empresa.nome+'" não está cadastrada. Cadastre em Empresas ou escolha na lista. '
 const itens=(d.itens||[]).filter((i:any)=>i&&i.descricao)
 if(itens.length){const [primeiro,...resto]=itens;setFila(resto);carregaItem(primeiro,msg)}
 else{setFila([]);setAviso(msg+'Não encontrei itens na nota. Preencha o produto manualmente.')}
