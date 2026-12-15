@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import Scanner from './components/Scanner'
 import { lerNotaLocal } from './components/lerNotaTexto'
-const LOC:Record<string,string>={central:'Estoque Central',frisa:'Estoque 1° Andar',terceiro:'Estoque 3° Andar',barfrisa:'Bar Frisa',barboate:'Bar Boate',barterceiro:'Bar 3° Andar',empresa:'Fornecedora'}
+const LOC:Record<string,string>={central:'Estoque Central 01',central02:'Estoque Central 02',frisa:'Estoque 1° Andar 01',frisa02:'Estoque 1° Andar 02',terceiro:'Estoque 3° Andar',barfrisa:'Bar 1° Andar',barboate:'Bar 2° Andar',barterceiro:'Bar 3° Andar',empresa:'Fornecedora'}
 const UNIDS=['unidade(s)','caixa(s)','fardo(s)','barril(is)','garrafa(s)','lata(s)']
 const G='#B8863E',G2='#2B2420',G3='#8B6C2E',BG='#FAF7F2',BG2='#FFFFFF',BG3='#FFFFFF',BOR='#E5DFD3'
 const sI:any={width:'100%',height:38,border:`1px solid #E5DFD3`,borderRadius:6,padding:'0 12px',fontSize:13,background:'#FFFFFF',color:'#2B2420',outline:'none',boxSizing:'border-box' as any}
@@ -36,6 +36,7 @@ const [cod,setCod]=useState('')
 const [prod,setProd]=useState('')
 const [qty,setQty]=useState('')
 const [unid,setUnid]=useState('unidade(s)')
+const isCentral=dest.startsWith('central')
 const [orig,setOrig]=useState('frisa')
 const [obs,setObs]=useState('')
 const [nfFile,setNfFile]=useState('')
@@ -102,7 +103,7 @@ setLendo(false)}
 const calcTot=(q:string,v:string)=>{const qn=parseFloat(q)||0,vn=unMaskMoeda(v);if(qn&&vn)setVTot(maskMoeda(String(Math.round(qn*vn*100))))}
 const handleFile=(e:React.ChangeEvent<HTMLInputElement>)=>{const f=e.target.files?.[0];if(f)setNfFile(f.name)}
 const submit=async()=>{
-const ok=await onReg('entrada',{empresa_id:empresa,nf_numero:nf,nf_arquivo:nfFile,valor_unitario:unMaskMoeda(vUnit),valor_total:unMaskMoeda(vTot),cod_produto:cod,produto:prod,quantidade:parseInt(qty)||0,unidade:unid,origem:dest==='central'?'empresa':orig,destino:dest,observacao:obs,data:dataEnt?new Date(dataEnt).toISOString():new Date().toISOString()})
+const ok=await onReg('entrada',{empresa_id:empresa,nf_numero:nf,nf_arquivo:nfFile,valor_unitario:unMaskMoeda(vUnit),valor_total:unMaskMoeda(vTot),cod_produto:cod,produto:prod,quantidade:parseInt(qty)||0,unidade:unid,origem:isCentral?'empresa':orig,destino:dest,observacao:obs,data:dataEnt?new Date(dataEnt).toISOString():new Date().toISOString()})
 if(!ok)return
 if(fila.length){const [prox,...resto]=fila;setFila(resto);setObs('');carregaItem(prox);return}
 setEmpresa('');setNf('');setVUnit('');setVTot('');setCod('');setProd('');setQty('');setUnid('unidade(s)');setOrig('frisa');setObs('');setNfFile('');setDataEnt('');setItemDesc('');setAviso('')
@@ -110,7 +111,7 @@ setEmpresa('');setNf('');setVUnit('');setVTot('');setCod('');setProd('');setQty(
 return <div style={sC}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>↓ REGISTRAR ENTRADA</p>
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
-{dest==='central'&&<>
+{isCentral&&<>
 <div style={{gridColumn:'1/-1',background:'#FBF6EC',border:'1px dashed #B8863E',borderRadius:10,padding:14}}>
 <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center'}}>
 <button type="button" style={sBP} disabled={lendo} onClick={()=>fotoRef.current?.click()}>{lendo?'⏳ Lendo a nota...':'📷 Tirar foto da nota'}</button>
@@ -143,7 +144,7 @@ return <div style={sC}>
 <div>{LBL('PRODUTO')}<select style={sI} value={prod} onChange={e=>setProd(e.target.value)}><option value="">Selecione</option>{prods.map(p=><option key={p.id}>{p.nome}</option>)}</select></div>
 <div>{LBL('QUANTIDADE')}<input style={sI} value={qty} onChange={e=>{setQty(e.target.value);calcTot(e.target.value,vUnit)}} placeholder="Ex: 24"/></div>
 <div>{LBL('UNIDADE')}<select style={sI} value={unid} onChange={e=>setUnid(e.target.value)}>{UNIDS.map(u=><option key={u}>{u}</option>)}</select></div>
-{dest!=='central'&&<div>{LBL('DE QUAL DEPÓSITO')}<select style={sI} value={orig} onChange={e=>setOrig(e.target.value)}><option value="frisa">Estoque 1° Andar</option><option value="terceiro">Estoque 3° Andar</option></select></div>}
+{!isCentral&&<div>{LBL('DE QUAL DEPÓSITO')}<select style={sI} value={orig} onChange={e=>setOrig(e.target.value)}><option value="frisa">{LOC.frisa}</option><option value="frisa02">{LOC.frisa02}</option><option value="terceiro">{LOC.terceiro}</option></select></div>}
 <div>{LBL('DATA (opcional)')}<input type='date' style={sI} value={dataEnt} onChange={e=>setDataEnt(e.target.value)}/></div><div style={{gridColumn:'1/-1'}}>{LBL('OBSERVAÇÃO')}<input style={sI} value={obs} onChange={e=>setObs(e.target.value)}/></div>
 </div>
 <div style={{display:'flex',justifyContent:'flex-end',marginTop:16,gap:10}}>
@@ -203,7 +204,7 @@ return <div style={{...sC,border:'1px solid #2a2a20'}}>
 <div>{LBL('PRODUTO')}<select style={sI} value={prod} onChange={e=>setProd(e.target.value)}><option value="">Selecione</option>{prods.map(p=><option key={p.id}>{p.nome}</option>)}</select></div>
 <div>{LBL('QUANTIDADE')}<input style={sI} value={qty} onChange={e=>setQty(e.target.value)} placeholder="Ex: 5"/></div>
 <div>{LBL('UNIDADE')}<select style={sI} value={unid} onChange={e=>setUnid(e.target.value)}>{UNIDS.map(u=><option key={u}>{u}</option>)}</select></div>
-<div>{LBL('DEVOLVER PARA')}<select style={sI} value={dest} onChange={e=>setDest(e.target.value)}><option value="">Selecione</option><option value="frisa">Estoque 1° Andar</option><option value="terceiro">Estoque 3° Andar</option><option value="central">Estoque Central</option></select></div>
+<div>{LBL('DEVOLVER PARA')}<select style={sI} value={dest} onChange={e=>setDest(e.target.value)}><option value="">Selecione</option><option value="frisa">{LOC.frisa}</option><option value="frisa02">{LOC.frisa02}</option><option value="terceiro">{LOC.terceiro}</option><option value="central">{LOC.central}</option><option value="central02">{LOC.central02}</option></select></div>
 <div style={{gridColumn:'1/-1'}}>{LBL('OBSERVAÇÃO')}<input style={sI} value={obs} onChange={e=>setObs(e.target.value)}/></div>
 <div>{LBL('DATA (opcional)')}<input type='date' style={sI} value={dataDevol} onChange={e=>setDataDevol(e.target.value)}/></div>
 </div>
@@ -321,11 +322,13 @@ const [perfil,setPerfil]=useState('central')
 const [msg,setMsg]=useState('')
 const PERFIS=[
   {value:'operador',label:'Operador (acesso a todos estoques)'},
-  {value:'central',label:'Estoque Central'},
-  {value:'frisa',label:'Estoque 1° Andar'},
+  {value:'central',label:'Estoque Central 01'},
+  {value:'central02',label:'Estoque Central 02'},
+  {value:'frisa',label:'Estoque 1° Andar 01'},
+  {value:'frisa02',label:'Estoque 1° Andar 02'},
   {value:'terceiro',label:'Estoque 3° Andar'},
-  {value:'barfrisa',label:'Bar Frisa'},
-  {value:'barboate',label:'Bar Boate'},
+  {value:'barfrisa',label:'Bar 1° Andar'},
+  {value:'barboate',label:'Bar 2° Andar'},
   {value:'barterceiro',label:'Bar 3° Andar'},
 ]
 const submit=async()=>{
@@ -473,13 +476,15 @@ return <table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{(pode
 }
 const navItems=[
 {id:'dashboard',icon:'⊞',label:'Painel'},
-...(user?.perfil==='admin'||user?.perfil==='central'?[{id:'entrada-central',icon:'↓',label:'Entrada Galpão'},{id:'saida-central',icon:'↑',label:'Saída Galpão'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='frisa'?[{id:'est-frisa',icon:'▣',label:'Estoque 1° Andar'}]:[]),
+...(user?.perfil==='admin'||user?.perfil==='central'?[{id:'entrada-central',icon:'↓',label:'Entrada Estoque Central 01'},{id:'saida-central',icon:'↑',label:'Saída Estoque Central 01'}]:[]),
+...(user?.perfil==='admin'||user?.perfil==='central02'?[{id:'entrada-central02',icon:'↓',label:'Entrada Estoque Central 02'},{id:'saida-central02',icon:'↑',label:'Saída Estoque Central 02'}]:[]),
+...(user?.perfil==='admin'||user?.perfil==='frisa'?[{id:'est-frisa',icon:'▣',label:'Estoque 1° Andar 01'}]:[]),
+...(user?.perfil==='admin'||user?.perfil==='frisa02'?[{id:'est-frisa02',icon:'▣',label:'Estoque 1° Andar 02'}]:[]),
 ...(user?.perfil==='admin'||user?.perfil==='terceiro'?[{id:'est-terceiro',icon:'▣',label:'Estoque 3° Andar'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='barfrisa'?[{id:'bar-barfrisa',icon:'◈',label:'Bar Frisa'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='barboate'?[{id:'bar-barboate',icon:'◈',label:'Bar Boate'}]:[]),
+...(user?.perfil==='admin'||user?.perfil==='barfrisa'?[{id:'bar-barfrisa',icon:'◈',label:'Bar 1° Andar'}]:[]),
+...(user?.perfil==='admin'||user?.perfil==='barboate'?[{id:'bar-barboate',icon:'◈',label:'Bar 2° Andar'}]:[]),
 ...(user?.perfil==='admin'||user?.perfil==='barterceiro'?[{id:'bar-barterceiro',icon:'◈',label:'Bar 3° Andar'}]:[]),
-...(user?.perfil==='admin'||user?.perfil==='central'?[{id:'empresas',icon:'◉',label:'Empresas'},{id:'produtos',icon:'▤',label:'Produtos'}]:[]),
+...(user?.perfil==='admin'||user?.perfil==='central'||user?.perfil==='central02'?[{id:'empresas',icon:'◉',label:'Empresas'},{id:'produtos',icon:'▤',label:'Produtos'}]:[]),
 ...(user?.perfil==='admin'?[{id:'usuarios',icon:'👤',label:'Usuários'}]:[]),
 {id:'historico',icon:'≡',label:'Histórico'},
 {id:'relatorio',icon:'📊',label:'Relatório'},
@@ -495,15 +500,17 @@ if(aba==='dashboard'){
   const allItems=ests.filter(e=>e.quantidade>0)
   const produtosUnicos=[...new Set(allItems.map(e=>e.produto))]
   const locais=[
-    {key:'central',nome:'Estoque Central',desc:'Recebe fornecedores'},
-    {key:'frisa',nome:'Estoque 1° Andar',desc:'Distribui para bares'},
+    {key:'central',nome:'Estoque Central 01',desc:'Recebe fornecedores'},
+    {key:'central02',nome:'Estoque Central 02',desc:'Recebe fornecedores'},
+    {key:'frisa',nome:'Estoque 1° Andar 01',desc:'Distribui para bares'},
+    {key:'frisa02',nome:'Estoque 1° Andar 02',desc:'Distribui para bares'},
     {key:'terceiro',nome:'Estoque 3° Andar',desc:'Distribui para bares'},
-    {key:'barfrisa',nome:'Bar Frisa',desc:'Atendimento direto'},
-    {key:'barboate',nome:'Bar Boate',desc:'Atendimento direto'},
+    {key:'barfrisa',nome:'Bar 1° Andar',desc:'Atendimento direto'},
+    {key:'barboate',nome:'Bar 2° Andar',desc:'Atendimento direto'},
     {key:'barterceiro',nome:'Bar 3° Andar',desc:'Atendimento direto'},
   ]
   // Limites por local
-  const LIMITES:Record<string,number>={central:30,frisa:20,terceiro:20,barfrisa:10,barboate:10,barterceiro:10}
+  const LIMITES:Record<string,number>={central:30,central02:30,frisa:20,frisa02:20,terceiro:20,barfrisa:10,barboate:10,barterceiro:10}
   const alertas=ests.filter(e=>{
     const lim=LIMITES[e.local]||10
     return e.quantidade>0 && e.quantidade<=lim
@@ -670,10 +677,10 @@ if(aba==='dashboard'){
     </div>
   </>
 }
-if(aba==='entrada-central')return <>{canEdit('central')&&<EntradaForm dest="central" emps={emps} prods={prods} onReg={reg}/>}<div style={sC}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>SALDO — ESTOQUE CENTRAL</p><button style={sBP} onClick={()=>exportarExcel('central')}>📊 Exportar Excel</button></div><TblEst loc="central"/></div></>
-if(aba==='saida-central')return <>{canEdit('central')&&<SaidaForm orig="central" dests={[{value:'frisa',label:'Estoque 1° Andar'},{value:'terceiro',label:'Estoque 3° Andar'}]} prods={prods} onReg={reg} onSuccess={load}/>}</>
-if(aba==='est-frisa')return <><div style={sC}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>SALDO — ESTOQUE 1° ANDAR</p><button style={sBP} onClick={()=>exportarExcel('frisa')}>📊 Exportar Excel</button></div><TblEst loc="frisa"/></div>{canEdit('frisa')&&<SaidaForm orig="frisa" dests={[{value:'barfrisa',label:'Bar Frisa'},{value:'barboate',label:'Bar Boate'},{value:'barterceiro',label:'Bar 3° Andar'}]} prods={prods} onReg={reg} onSuccess={load}/>}</>
-if(aba==='est-terceiro')return <><div style={sC}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>SALDO — ESTOQUE 3° ANDAR</p><button style={sBP} onClick={()=>exportarExcel('terceiro')}>📊 Exportar Excel</button></div><TblEst loc="terceiro"/></div>{canEdit('terceiro')&&<SaidaForm orig="terceiro" dests={[{value:'barfrisa',label:'Bar Frisa'},{value:'barboate',label:'Bar Boate'},{value:'barterceiro',label:'Bar 3° Andar'}]} prods={prods} onReg={reg} onSuccess={load}/>}</>
+if(aba==='entrada-central'||aba==='entrada-central02'){const k=aba.replace('entrada-','');return <>{canEdit(k)&&<EntradaForm dest={k} emps={emps} prods={prods} onReg={reg}/>}<div style={sC}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>SALDO — {(LOC[k]||k).toUpperCase()}</p><button style={sBP} onClick={()=>exportarExcel(k)}>📊 Exportar Excel</button></div><TblEst loc={k}/></div></>}
+if(aba==='saida-central'||aba==='saida-central02'){const k=aba.replace('saida-','');return <>{canEdit(k)&&<SaidaForm orig={k} dests={[{value:'frisa',label:LOC.frisa},{value:'frisa02',label:LOC.frisa02},{value:'terceiro',label:LOC.terceiro}]} prods={prods} onReg={reg} onSuccess={load}/>}</>}
+if(aba==='est-frisa'||aba==='est-frisa02'){const k=aba.replace('est-','');return <><div style={sC}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>SALDO — {(LOC[k]||k).toUpperCase()}</p><button style={sBP} onClick={()=>exportarExcel(k)}>📊 Exportar Excel</button></div><TblEst loc={k}/></div>{canEdit(k)&&<SaidaForm orig={k} dests={[{value:'barfrisa',label:LOC.barfrisa},{value:'barboate',label:LOC.barboate},{value:'barterceiro',label:LOC.barterceiro}]} prods={prods} onReg={reg} onSuccess={load}/>}</>}
+if(aba==='est-terceiro')return <><div style={sC}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>SALDO — ESTOQUE 3° ANDAR</p><button style={sBP} onClick={()=>exportarExcel('terceiro')}>📊 Exportar Excel</button></div><TblEst loc="terceiro"/></div>{canEdit('terceiro')&&<SaidaForm orig="terceiro" dests={[{value:'barfrisa',label:LOC.barfrisa},{value:'barboate',label:LOC.barboate},{value:'barterceiro',label:LOC.barterceiro}]} prods={prods} onReg={reg} onSuccess={load}/>}</>
 if(aba.startsWith('bar-')){const k=aba.replace('bar-','');return <><div style={sC}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,margin:0}}>SALDO — {(LOC[k]||k).toUpperCase()}</p><button style={sBP} onClick={()=>exportarExcel(k)}>📊 Exportar Excel</button></div><TblEst loc={k}/></div>{canEdit(k)&&<><EntradaForm dest={k} emps={emps} prods={prods} onReg={reg}/><VendaForm orig={k} prods={prods} onReg={reg} onSuccess={load}/><DevolucaoForm orig={k} prods={prods} onReg={reg}/></>}</>}
 if(aba==='produtos')return <><ProdutoForm onAdd={load}/><div style={sC}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:14}}>PRODUTOS CADASTRADOS</p>{prods.length===0?<p style={{color:'#5a4a20',fontSize:13,textAlign:'center',padding:24}}>Nenhum produto</p>:<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['Codigo','Nome','Categoria','Unidade',''].map(TH)}</tr></thead><tbody>{prods.map(p=><tr key={p.id}><TD v={p.cod_produto||'-'}/><TD v={p.nome}/><TD v={p.categoria||'—'}/><TD v={p.unidade_padrao}/><TD v={canEdit('central')&&<div style={{display:'flex',gap:6}}><button onClick={()=>{setEditId(p.id);setEditCod(p.cod_produto||'');setEditNome(p.nome);setEditCat(p.categoria||'');setEditUnid(p.unidade_padrao||'unidade(s)')}} style={{...sB,height:26,padding:'0 10px',fontSize:11,background:'#1a2a0a',borderColor:'#4a8a2a',color:'#8ac84c'}}>Editar</button><button onClick={()=>delProd(p.id)} style={{...sB,height:26,padding:'0 10px',fontSize:11}}>Excluir</button></div>}/></tr>)}</tbody></table>}{editId&&<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:9999}}><div style={{background:'#111',border:'1px solid #C9A84C',borderRadius:10,padding:24,width:'90%',maxWidth:480,display:'flex',flexDirection:'column',gap:14}}><p style={{color:'#C9A84C',fontWeight:700,fontSize:13,letterSpacing:1,margin:0}}>EDITAR PRODUTO</p>{editMsg&&<p style={{color:'#8ac84c',fontSize:12,margin:0}}>{editMsg}</p>}{LBL('CODIGO')}<div style={{display:'flex',gap:8,alignItems:'center'}}><input style={{...sI,flex:1}} value={editCod} onChange={e=>setEditCod(e.target.value)} placeholder='Ex: 7891234'/><Scanner onScan={(c)=>setEditCod(c)}/></div>{LBL('NOME')}<input style={sI} value={editNome} onChange={e=>setEditNome(e.target.value)}/>{LBL('CATEGORIA')}<input style={sI} value={editCat} onChange={e=>setEditCat(e.target.value)}/>{LBL('UNIDADE')}<select style={sI} value={editUnid} onChange={e=>setEditUnid(e.target.value)}>{UNIDS.map(u=><option key={u}>{u}</option>)}</select><div style={{display:'flex',gap:10,justifyContent:'flex-end',marginTop:8}}><button style={sB} onClick={()=>setEditId(null)}>Cancelar</button><button style={sBP} onClick={saveEdit}>Salvar</button></div></div></div>}</div></>
 if(aba==='empresas')return <><EmpresaForm onAdd={load}/><div style={sC}><p style={{fontSize:11,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:14}}>EMPRESAS CADASTRADAS</p>{emps.length===0?<p style={{color:'#5a4a20',fontSize:13,textAlign:'center',padding:24}}>Nenhuma empresa</p>:<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['Cód.','CNPJ/CPF','Nome','Produto','Telefone','E-mail',''].map(TH)}</tr></thead><tbody>{emps.map(e=><tr key={e.id}>{[e.cod_produto,e.documento,e.nome,e.produto||'—',e.telefone||'—',e.email||'—'].map((v,i)=><TD key={i} v={v}/>)}<TD v={canEdit('central')&&<button onClick={()=>delEmp(e.id)} style={{...sB,height:26,padding:'0 10px',fontSize:11}}>Excluir</button>}/></tr>)}</tbody></table>}</div></>
@@ -692,11 +699,13 @@ if(aba==='usuarios')return <><UsuarioForm onAdd={load}/><div style={sC}>
 <select value={u.perfil} onChange={async(e)=>{const r=await fetch('/api/usuarios',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:u.id,perfil:e.target.value,bloqueado:u.bloqueado,senha:u.senha,nome:u.nome,nome_completo:u.nome_completo})});if(r.ok){showT('Perfil atualizado!');load()}else showT('Erro',true)}} style={{...sI,height:28,fontSize:11,width:'auto',padding:'0 8px'}} disabled={u.username==='admin'}>
 <option value="admin">Admin</option>
 <option value="operador">Operador</option>
-<option value="central">Est. Central</option>
-<option value="frisa">1° Frisa</option>
+<option value="central">Estoque Central 01</option>
+<option value="central02">Estoque Central 02</option>
+<option value="frisa">Estoque 1° Andar 01</option>
+<option value="frisa02">Estoque 1° Andar 02</option>
 <option value="terceiro">Estoque 3° Andar</option>
-<option value="barfrisa">Bar Frisa</option>
-<option value="barboate">Bar Boate</option>
+<option value="barfrisa">Bar 1° Andar</option>
+<option value="barboate">Bar 2° Andar</option>
 <option value="barterceiro">Bar 3° Andar</option>
 </select>
 <button onClick={async()=>{const r=await fetch('/api/usuarios',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:u.id,bloqueado:!u.bloqueado,senha:u.senha,nome:u.nome,nome_completo:u.nome_completo,perfil:u.perfil})});if(r.ok){showT(u.bloqueado?'Desbloqueado!':'Bloqueado!');load()}else showT('Erro',true)}} style={{...sB,height:28,padding:'0 10px',fontSize:11,color:u.bloqueado?'#4ade80':'#f87171',borderColor:u.bloqueado?'#1a5a20':'#5a1010'}}>{u.bloqueado?'🔓':'🔒'}</button>

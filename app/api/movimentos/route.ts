@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
+const NOMES: Record<string, string> = {
+  central: 'Estoque Central 01', central02: 'Estoque Central 02',
+  frisa: 'Estoque 1° Andar 01', frisa02: 'Estoque 1° Andar 02', terceiro: 'Estoque 3° Andar',
+  barfrisa: 'Bar 1° Andar', barboate: 'Bar 2° Andar', barterceiro: 'Bar 3° Andar',
+}
+
 export async function GET() {
   const { data, error } = await supabaseAdmin
     .from('movimentos')
@@ -27,7 +33,7 @@ export async function POST(req: NextRequest) {
 
     if (disponivelAtual < quantidade) {
       return NextResponse.json({
-        error: `Estoque insuficiente! "${produto}" tem apenas ${disponivelAtual} unidade(s) em ${origem === 'central' ? 'Estoque Central' : origem === 'frisa' ? 'Estoque 1° Andar' : origem === 'terceiro' ? 'Estoque 3° Andar' : origem}. Você tentou retirar ${quantidade}.`
+        error: `Estoque insuficiente! "${produto}" tem apenas ${disponivelAtual} unidade(s) em ${NOMES[origem] || origem}. Você tentou retirar ${quantidade}.`
       }, { status: 400 })
     }
 
