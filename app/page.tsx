@@ -40,16 +40,83 @@ const [obs,setObs]=useState('')
 const [nfFile,setNfFile]=useState('')
 const [dataEnt,setDataEnt]=useState('')
 const fileRef=useRef<HTMLInputElement>(null)
+const fotoRef=useRef<HTMLInputElement>(null)
+const galeriaRef=useRef<HTMLInputElement>(null)
+const [lendo,setLendo]=useState(false)
+const [fila,setFila]=useState<any[]>([])
+const [itemDesc,setItemDesc]=useState('')
+const [aviso,setAviso]=useState('')
+const norm=(s:string)=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()
+const achaProd=(desc:string)=>{const d=norm(desc);if(!d)return null;let best:any=null,sc=0;for(const p of prods){const n=norm(p.nome);if(!n)continue;if(d.includes(n)||n.includes(d))return p;const dt=new Set(d.split(' '));const nt=n.split(' ').filter(t=>t.length>1);const s=nt.length?nt.filter(t=>dt.has(t)).length/nt.length:0;if(s>sc){sc=s;best=p}}return sc>=0.6?best:null}
+const UNMAP:Record<string,string>={UN:'unidade(s)',UND:'unidade(s)',UNID:'unidade(s)',PC:'unidade(s)',CX:'caixa(s)',FD:'fardo(s)',LT:'lata(s)',LATA:'lata(s)',GF:'garrafa(s)',GRF:'garrafa(s)',BR:'barril(is)',BARRIL:'barril(is)'}
+const dinheiro=(v:any)=>{const n=Number(v);return n>0?maskMoeda(String(Math.round(n*100))):''}
+const carregaItem=(it:any,prefixo:string='')=>{
+const p=achaProd(it.descricao)
+setItemDesc(it.descricao||'')
+setProd(p?p.nome:'')
+setCod(p?.cod_produto||it.codigo||'')
+setQty(it.quantidade?String(Math.round(Number(it.quantidade))):'')
+setUnid(UNMAP[String(it.unidade||'').toUpperCase().replace(/[^A-Z]/g,'')]||'unidade(s)')
+setVUnit(dinheiro(it.valor_unitario)||'0,00')
+setVTot(dinheiro(it.valor_total)||(it.quantidade&&it.valor_unitario?dinheiro(it.quantidade*it.valor_unitario):''))
+setAviso(prefixo+(p?'':'Produto "'+(it.descricao||'')+'" não encontrado no cadastro. Escolha o produto na lista ou cadastre em Produtos.'))
+}
+const lerArquivo=(f:File):Promise<string>=>new Promise((ok,erro)=>{
+const fr=new FileReader()
+fr.onerror=()=>erro(new Error('Não consegui abrir o arquivo'))
+fr.onload=()=>{
+const url=String(fr.result)
+if(f.type==='application/pdf'){ok(url);return}
+const img=new Image()
+img.onerror=()=>erro(new Error('Imagem inválida'))
+img.onload=()=>{const max=1800,k=Math.min(1,max/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d')!.drawImage(img,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',0.85))}
+img.src=url}
+fr.readAsDataURL(f)})
+const lerNota=async(e:React.ChangeEvent<HTMLInputElement>)=>{
+const f=e.target.files?.[0];e.target.value=''
+if(!f)return
+setLendo(true);setAviso('')
+try{
+const imagem=await lerArquivo(f)
+const r=await fetch('/api/ler-nota',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imagem})})
+const d=await r.json()
+if(!r.ok){setAviso(d.error||'Erro ao ler a nota');setLendo(false);return}
+setNfFile(f.name||'foto-nota.jpg')
+if(d.nf_numero)setNf(String(d.nf_numero))
+if(d.data&&/^\d{4}-\d{2}-\d{2}$/.test(d.data))setDataEnt(d.data)
+const doc=String(d.empresa?.documento||'').replace(/\D/g,'')
+const nomeE=norm(d.empresa?.nome||'')
+const emp=emps.find((x:any)=>doc&&String(x.documento||'').replace(/\D/g,'')===doc)||emps.find((x:any)=>{const n=norm(x.nome);return n&&nomeE&&(n.includes(nomeE)||nomeE.includes(n))})
+let msg=''
+if(emp)setEmpresa(emp.id);else if(d.empresa?.nome)msg='Empresa "'+d.empresa.nome+'" não está cadastrada. Cadastre em Empresas ou escolha na lista. '
+const itens=(d.itens||[]).filter((i:any)=>i&&i.descricao)
+if(itens.length){const [primeiro,...resto]=itens;setFila(resto);carregaItem(primeiro,msg)}
+else{setFila([]);setAviso(msg+'Não encontrei itens na nota. Preencha o produto manualmente.')}
+}catch(err:any){setAviso(err.message||'Erro ao ler a nota')}
+setLendo(false)}
 const calcTot=(q:string,v:string)=>{const qn=parseFloat(q)||0,vn=unMaskMoeda(v);if(qn&&vn)setVTot(maskMoeda(String(Math.round(qn*vn*100))))}
 const handleFile=(e:React.ChangeEvent<HTMLInputElement>)=>{const f=e.target.files?.[0];if(f)setNfFile(f.name)}
 const submit=async()=>{
-await onReg('entrada',{empresa_id:empresa,nf_numero:nf,nf_arquivo:nfFile,valor_unitario:unMaskMoeda(vUnit),valor_total:unMaskMoeda(vTot),cod_produto:cod,produto:prod,quantidade:parseInt(qty)||0,unidade:unid,origem:dest==='central'?'empresa':orig,destino:dest,observacao:obs,data:dataEnt?new Date(dataEnt).toISOString():new Date().toISOString()})
-setEmpresa('');setNf('');setVUnit('');setVTot('');setCod('');setProd('');setQty('');setUnid('unidade(s)');setOrig('frisa');setObs('');setNfFile('');setDataEnt('')
+const ok=await onReg('entrada',{empresa_id:empresa,nf_numero:nf,nf_arquivo:nfFile,valor_unitario:unMaskMoeda(vUnit),valor_total:unMaskMoeda(vTot),cod_produto:cod,produto:prod,quantidade:parseInt(qty)||0,unidade:unid,origem:dest==='central'?'empresa':orig,destino:dest,observacao:obs,data:dataEnt?new Date(dataEnt).toISOString():new Date().toISOString()})
+if(!ok)return
+if(fila.length){const [prox,...resto]=fila;setFila(resto);setObs('');carregaItem(prox);return}
+setEmpresa('');setNf('');setVUnit('');setVTot('');setCod('');setProd('');setQty('');setUnid('unidade(s)');setOrig('frisa');setObs('');setNfFile('');setDataEnt('');setItemDesc('');setAviso('')
 }
 return <div style={sC}>
 <p style={{fontSize:12,fontWeight:700,color:G,letterSpacing:1.5,marginBottom:16}}>↓ REGISTRAR ENTRADA</p>
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
 {dest==='central'&&<>
+<div style={{gridColumn:'1/-1',background:'#FBF6EC',border:'1px dashed #B8863E',borderRadius:10,padding:14}}>
+<div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center'}}>
+<button type="button" style={sBP} disabled={lendo} onClick={()=>fotoRef.current?.click()}>{lendo?'⏳ Lendo a nota...':'📷 Tirar foto da nota'}</button>
+<button type="button" style={sB} disabled={lendo} onClick={()=>galeriaRef.current?.click()}>🖼 Escolher da galeria</button>
+<span style={{fontSize:11,color:'#8B6C2E'}}>O sistema lê a nota e preenche os campos sozinho. Confira antes de registrar.</span>
+</div>
+<input ref={fotoRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={lerNota}/>
+<input ref={galeriaRef} type="file" accept="image/*,.pdf" style={{display:'none'}} onChange={lerNota}/>
+{itemDesc&&<p style={{fontSize:12,color:G2,marginTop:10}}>📄 Item da nota: <strong>{itemDesc}</strong>{fila.length>0?' — depois deste faltam '+fila.length+' item(ns)':' — último item da nota'}</p>}
+{aviso&&<p style={{fontSize:12,color:'#B45309',marginTop:8}}>⚠️ {aviso}</p>}
+</div>
 <div>{LBL('EMPRESA')}<select style={sI} value={empresa} onChange={e=>setEmpresa(e.target.value)}><option value="">Selecione</option>{emps.map(e=><option key={e.id} value={e.id}>{e.nome}</option>)}</select></div>
 <div>{LBL('Nº NOTA FISCAL')}<input style={sI} value={nf} onChange={e=>setNf(e.target.value)} placeholder="Ex: 123456"/></div>
 <div>{LBL('VALOR UNITÁRIO (R$)')}<input style={sI} value={vUnit} onChange={e=>{const m=maskMoeda(e.target.value);setVUnit(m);calcTot(qty,m)}} placeholder="R$ 0,00"/></div>
@@ -75,7 +142,7 @@ return <div style={sC}>
 <div>{LBL('DATA (opcional)')}<input type='date' style={sI} value={dataEnt} onChange={e=>setDataEnt(e.target.value)}/></div><div style={{gridColumn:'1/-1'}}>{LBL('OBSERVAÇÃO')}<input style={sI} value={obs} onChange={e=>setObs(e.target.value)}/></div>
 </div>
 <div style={{display:'flex',justifyContent:'flex-end',marginTop:16,gap:10}}>
-<button style={sB} onClick={()=>{setEmpresa('');setNf('');setVUnit('');setVTot('');setCod('');setProd('');setQty('');setObs('');setNfFile('')}}>Limpar</button>
+<button style={sB} onClick={()=>{setEmpresa('');setNf('');setVUnit('');setVTot('');setCod('');setProd('');setQty('');setObs('');setNfFile('');setFila([]);setItemDesc('');setAviso('')}}>Limpar</button>
 <button style={sBP} onClick={submit}>✓ Registrar Entrada</button>
 </div>
 </div>
