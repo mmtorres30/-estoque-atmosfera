@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     if (disponivelAtual < quantidade) {
       return NextResponse.json({
-        error: `Estoque insuficiente! "${produto}" tem apenas ${disponivelAtual} unidade(s) em ${origem === 'central' ? 'Estoque Central' : origem === 'frisa' ? '1° Andar Frisa' : origem === 'terceiro' ? '3° Andar' : origem}. Você tentou retirar ${quantidade}.`
+        error: `Estoque insuficiente! "${produto}" tem apenas ${disponivelAtual} unidade(s) em ${origem === 'central' ? 'Estoque Central' : origem === 'frisa' ? 'Estoque 1° Andar' : origem === 'terceiro' ? 'Estoque 3° Andar' : origem}. Você tentou retirar ${quantidade}.`
       }, { status: 400 })
     }
 
